@@ -1,0 +1,281 @@
+
+FiTusion
+Smart Gym Management Platform
+PRODUCT REQUIREMENTS DOCUMENT  (PRD)
+
+Version 1.0  |  2025
+CONFIDENTIAL
+
+1. Product Overview
+1.1 Purpose
+FiTusion is a full-stack gym management web platform that serves both gym owners and members. It replaces fragmented tools (WhatsApp for announcements, spreadsheets for attendance, third-party apps for workouts) with a single, branded, deeply personalized experience. The platform is designed to be frontend-agnostic — all logic, APIs, and data models are defined here so that any custom frontend design can be plugged in.
+
+1.2 Target Users
+
+1.3 Design Philosophy
+Frontend Design Token: The entire frontend is left intentionally open. This PRD defines all screens, user flows, and data display requirements. The implementing developer/designer must apply their own visual system — colors, typography, spacing, component library — to these specifications.
+All UI descriptions in this document describe WHAT to show and WHERE, not how it should look. Design decisions such as color palette, font choices, card styles, and animation behavior are entirely at the discretion of the frontend owner.
+
+2. Feature Modules
+2.1 Member Dashboard (Home)
+2.1.1 Overview
+The home screen is the first screen a logged-in member sees. It must act as a daily command center — summarizing progress, nudging action, and surfacing the most relevant information for that day.
+2.1.2 Required Display Elements
+Personalized greeting using member's first name and time of day (Good Morning / Good Afternoon / Good Evening)
+Current membership status pill (Active / Expiring Soon / Expired) with days remaining
+Today's scheduled workout (from their active plan) with a 'Start Now' CTA
+Daily stats row: Current Streak (days), Total Workouts this month, Calories burned today, Membership plan name
+Weekly progress bars: Workouts completed vs target, Protein goal %, Hydration %, Sleep score
+Upcoming workouts for the next 3 days (date, name, duration)
+Quick-access shortcuts: Check In (QR), Shop, Meal Plan, Progress Photos
+Gym announcements/news feed (latest 3 posts from owner)
+2.1.3 Personalization
+Members can reorder dashboard widgets via drag-and-drop
+Members can show/hide individual widgets from a settings panel
+Color accent theme preference (selectable from a palette defined by the gym owner)
+Dark mode / Light mode toggle persisted per account
+
+2.2 Membership Module
+2.2.1 Plan Structure
+The gym owner configures plans in the admin panel. Each plan has the following fields:
+Plan name (e.g., Basic, Pro, Elite)
+Price (monthly and annual pricing both supported)
+Feature list (bullet points shown to member on plan card)
+Color accent for the plan card (owner-defined)
+Trial period in days (0 = no trial)
+Max freeze days allowed per year
+2.2.2 Member-Facing Plan Page
+Show all available plans in a card layout
+Highlight the member's current plan with a visual indicator
+Upgrade/downgrade buttons — downgrade takes effect at next billing cycle, upgrade is immediate
+'Most Popular' badge on the plan the owner marks as featured
+Annual vs Monthly toggle at the top — recalculates prices, shows annual savings %
+2.2.3 Membership Actions
+Renew: Triggers payment flow (Razorpay / Stripe integration). Shows confirmation with new expiry date.
+Freeze: Member selects freeze start and end dates. System deducts from annual freeze allowance. Membership expiry auto-extends.
+Cancel: Multi-step confirmation. Sends a retention offer (e.g., 1 free month) before final cancellation.
+Digital membership card: Downloadable card with member name, plan, photo, QR code, and expiry date.
+2.2.4 Auto-Renewal & Reminders
+Email + SMS notification at 7 days before expiry
+Push notification at 3 days before expiry
+In-app banner appears at 5 days before expiry
+Auto-renewal option toggleable by member (requires saved payment method)
+
+2.3 QR Attendance System
+2.3.1 How It Works — Anti-Cheat Architecture
+This is a critical security requirement. The QR must be impossible to spoof via screenshot. Implementation MUST use rotating codes, not static ones.
+Admin generates a master QR configuration with the gym's GPS coordinates (lat/lng) and a secret TOTP seed.
+The QR display screen (shown on a TV/tablet at the gym entrance) renders a new QR code every 30 seconds.
+Each QR code encodes: a timestamp, a TOTP token (6-digit, 30s window), and the gym's ID.
+When a member scans, the app records: their GPS coordinates at time of scan, their device fingerprint, and the decoded QR token.
+The server validates: token is not expired (within 30s window), member GPS is within configurable radius (default 100m) of gym GPS, same QR token has not been used by 2+ different accounts within the same window.
+If all checks pass, attendance is marked. If GPS fails, the check-in is flagged for admin review (not silently rejected).
+2.3.2 Attendance Tracking Display
+Member view: calendar heatmap showing days attended, current weekly streak, monthly attendance %
+'Check In Now' button — only active if the member's device is within geofence range
+Check-in history log with timestamp and method
+2.3.3 Admin Attendance View
+Daily attendance list with time-in for each member
+Peak hours heatmap (hours 5AM–11PM by day of week)
+Flagged check-ins panel for admin review
+Export attendance data as CSV for any date range
+
+2.4 Workout System
+2.4.1 Workout Plan Structure
+Workouts are organized as: Program > Week > Day > Workout > Exercise Sets
+Program: A multi-week training block (e.g., '12-Week Strength Build')
+Week: A 7-day training week within a program
+Day: A named training day (e.g., 'Push Day', 'Rest Day')
+Workout: The collection of exercises for that day
+Exercise: An individual movement with sets, reps, weight, rest time, and tempo
+2.4.2 Exercise Detail Screen
+Exercise name, target muscle group(s), equipment required
+Animation slot: A looping animation/GIF placeholder for correct form demonstration — developer must populate this with a licensed animation library or 3D model (e.g., Lottie, Three.js, or MediaPipe overlays)
+Step-by-step instructions (numbered list, plain text)
+Common mistakes section (formatted as a warning list)
+Sets x Reps x Weight input fields (logged per set)
+Rest timer (auto-starts after each logged set, duration = exercise rest_seconds config)
+'Log Set' button — marks set as complete, logs weight and reps to session history
+Notes field (free text, per-exercise, per-session)
+2.4.3 AI Form Coach (Camera Mode)
+Frontend developer note: This feature requires camera access and a pose estimation library. Recommended: MediaPipe Pose (JavaScript SDK). The backend provides configuration; all processing runs client-side for privacy.
+'Enable Form Coach' button on exercise screen activates camera
+Overlay skeleton on the user's body in real time
+Compare key joint angles to the exercise's correct form threshold values (stored in exercise config)
+Display 'Form Score' 0–100 and a text cue (e.g., 'Lower your hips' / 'Keep your chest up')
+Auto-pause when form drops below 60% for 3 consecutive frames
+2.4.4 Workout Session Flow
+Member opens Today's Workout or selects from the plan
+Intro screen: workout name, estimated duration, muscle groups, equipment list
+Exercise-by-exercise flow with set logging
+Rest timer between sets (audible beep at end)
+End screen: total volume lifted, duration, calories estimated, PRs broken (if any)
+Session saved to history and synced to progress dashboard
+2.4.5 Personal Records
+Tracked per exercise: 1RM (estimated and actual), max volume in a session, max reps at a given weight
+PR badge shown on exercise completion when a record is broken
+All-time PR table accessible from profile
+Optional: opt-in gym leaderboard (top lifts among members, anonymized unless member enables name visibility)
+
+2.5 Nutrition & Meal Planning
+2.5.1 Goal Setup
+Member sets their nutrition goal during onboarding or from settings. Options:
+Cut (Fat Loss): Caloric deficit, high protein, moderate carbs, low fat
+Bulk (Muscle Gain): Caloric surplus, high protein, high carbs, moderate fat
+Maintain (Recomposition): Maintenance calories, high protein
+2.5.2 Calorie & Macro Calculator
+Inputs: age, gender, height, weight, activity level (sedentary / lightly active / moderately active / very active)
+Formula: Mifflin-St Jeor for BMR, then multiply by TDEE activity factor
+Cut: TDEE minus 300–500 kcal. Bulk: TDEE plus 250–500 kcal.
+Output: Daily calorie target, protein target (g), carb target (g), fat target (g)
+All values editable — member can override the calculated targets
+2.5.3 AI-Generated Meal Plan
+Member specifies: dietary preference (vegetarian / non-vegetarian / vegan / Jain), allergies, cuisine preference (Indian / Continental / Mixed), meals per day (3–6)
+AI generates a 7-day meal plan respecting calorie and macro targets
+Indian food database is mandatory: includes dal, paneer, roti, curd, rajma, chana, poha, idli, dosa, sabzi varieties with accurate macros
+Each meal shows: name, portion size, calories, protein, carbs, fat, prep time
+'Swap meal' button regenerates just that meal while keeping macros consistent
+Grocery list auto-generated from the 7-day plan, grouped by category
+2.5.4 Daily Food Log
+Search bar for food (local database + AI fallback for unlisted items)
+Barcode scanner for packaged foods (mobile camera)
+Daily summary ring chart: calories consumed vs target, protein/carb/fat breakdown
+Water intake tracker with reminders (default: 8 glasses, customizable)
+2.5.5 Supplement Tracker
+Log daily supplements: creatine, protein powder, vitamins, pre-workout
+Timing reminders (e.g., creatine at 08:00, protein within 30 min post-workout)
+AI recommendations based on goal (e.g., 'Creatine is recommended for your strength goal')
+
+2.6 Dream Physique Planner
+This is the flagship AI feature. It must be the most premium-feeling screen in the entire app.
+2.6.1 Goal Setting Input
+Option A — Describe it: Text area where member describes their dream physique (e.g., 'Athletic, lean with visible abs, similar to a swimmer's build')
+Option B — Upload a reference photo: Member uploads an image. AI analyzes body type, estimated body fat, muscularity, and goal metrics.
+Current stats inputs: height, weight, body fat % (optional, or estimated from photo), age, training experience (beginner / intermediate / advanced)
+2.6.2 AI Analysis Output
+The AI output screen must display all of the following, structured clearly:
+Estimated current physique tier and goal physique tier (e.g., 'Estimated 22% BF → Goal 12% BF')
+Realistic timeline range (e.g., '8–12 months with consistent training and diet')
+Phase breakdown: Phase 1 Cut (X weeks), Phase 2 Lean Bulk (X weeks), Phase 3 Maintenance (ongoing)
+Key metrics to hit at each phase milestone
+What to prioritize in training (e.g., 'Focus on compound lifts 4x/week, increase progressive overload')
+What to prioritize in nutrition (e.g., '200g protein/day, 300 kcal deficit')
+'Generate Full Plan' CTA — triggers full workout program and meal plan generation for Phase 1
+2.6.3 Dynamic Timeline Updates
+As member logs workouts, weight, and body measurements, the AI re-evaluates timeline
+Timeline shortens if member is ahead of schedule, extends if behind
+Weekly 'Physique Check-In' prompt to log weight, optional progress photo, and energy level
+
+2.7 Product Shop
+2.7.1 Catalog
+Categories: Supplements, Apparel, Equipment, Accessories
+Product card: image, name, short description, price, stock status, rating
+Product detail page: full description, multiple images, size/variant selector, reviews, 'Add to Cart'
+'Frequently Bought Together' bundle section on each product page
+Subscription option for consumables (monthly auto-delivery, configurable)
+2.7.2 Cart & Checkout
+Cart drawer (slide-in panel, not a separate page) with item list, quantities, and subtotal
+Coupon code field
+Checkout: delivery address, Razorpay / Stripe payment gateway
+Order confirmation with estimated delivery date
+Order tracking page with status steps (Placed → Packed → Shipped → Delivered)
+2.7.3 Reviews & Wishlist
+Only members with a verified purchase can leave a review
+Reviews show: rating (1–5), text, date, verified badge
+Wishlist: heart icon on product card saves to wishlist. Wishlist page accessible from profile.
+Low stock alert: 'Only 3 left' label when stock < 5 units
+
+2.8 Onboarding Flow
+Onboarding runs once after account creation and collects all data needed to personalize the platform. Skipping is allowed but data must be collectible from profile settings later.
+2.8.1 Onboarding Steps
+Welcome screen with gym branding
+Goal selection: Lose Fat / Build Muscle / Improve Fitness / General Health
+Current stats: age, gender, height, weight, body fat % (optional)
+Experience level: Beginner (< 1 year) / Intermediate (1–3 years) / Advanced (3+ years)
+Available training days per week (2–6)
+Equipment access: Full Gym / Limited Equipment / Bodyweight Only
+Dietary preference + allergies
+Notification preferences
+Personalization: theme accent color, dashboard widget order
+All onboarding data drives: workout plan assignment, calorie targets, meal plan generation, and dream physique timeline. Treat it as the platform's configuration layer.
+
+2.9 Body Progress Tracker
+Monthly progress photo upload (stored privately, encrypted)
+Side-by-side before/after comparison slider — member selects any two dates
+Body measurements log: weight, chest, waist, hips, arms, thighs, calves (cm or inches)
+Body fat % tracker (manual input or calculated from measurements via Navy method)
+Charts for each metric over time
+'Share Progress' option: generates a share card (blurred background, key stats overlay) for social media — photos are never shared directly
+
+2.10 Class & PT Booking
+Group class calendar: week view, color-coded by class type (Yoga, HIIT, Zumba, Strength)
+Class detail: instructor name, duration, intensity level, spots remaining, description
+Book / Cancel booking. Waitlist if class is full.
+Push notification 1 hour before class
+PT profiles: photo, specialization, ratings, availability calendar
+Book PT session: select trainer, date/time slot, session type (Assessment / Training / Check-in)
+Cancellation policy displayed (e.g., 'Cancel at least 2 hours before to avoid charge')
+
+2.11 Gamification & Challenges
+Streaks: consecutive days with a logged workout or check-in. Display flame icon + count.
+Badges: earned milestones — First Workout, 10 Workouts, 50 Workouts, 1-Year Member, First PR, Clean Week (all macros hit), etc.
+Monthly challenges set by the gym owner (e.g., '30 Days of 10k Steps'). Progress shown as a progress bar.
+Challenge leaderboard (opt-in) among gym members
+Share achievement card to WhatsApp / Instagram via Web Share API
+
+3. Admin / Owner Panel
+3.1 Dashboard
+Revenue graph: daily / weekly / monthly. Breakdown by membership vs shop.
+Active members count, new signups this month, churn rate
+Today's attendance count and peak hour
+Low-stock product alerts
+Membership expiry calendar (next 30 days)
+3.2 Member Management
+Searchable member table: name, plan, join date, last check-in, status
+Member detail page: full profile, workout history, purchase history, attendance log, PT notes
+Bulk actions: send SMS/email to filtered segment (e.g., all expiring this week)
+Manual membership override: admin can extend, freeze, or change a member's plan
+3.3 Content Management
+Workout library: add/edit/delete exercises (name, muscles, instructions, animation URL, form thresholds)
+Program builder: create multi-week programs and assign to member segments or individual members
+Meal database: add custom Indian foods not in the default database
+Shop: add/edit products, set prices, manage inventory, apply discounts
+Announcements: post text + image updates visible to members on home feed
+3.4 Trainer Portal
+Trainer sees only their assigned clients
+Log PT session: date, duration, exercises covered, notes
+View client's workout history, measurements, and progress photos
+Send in-app message to client
+3.5 Analytics
+Workout popularity: most-started and most-completed workouts
+Shop analytics: best-selling products, conversion rate, average order value
+Retention heatmap: when during the month do members typically cancel?
+Nutrition compliance: % of members hitting protein targets (anonymized aggregate)
+
+4. User Stories
+
+5. Constraints & Out of Scope
+5.1 Frontend Design Constraints
+All visual design decisions — including color system, typography, spacing, component styles, icon set, animation library, and illustration style — are OUTSIDE the scope of this document. The frontend owner has full creative freedom. This PRD defines WHAT features exist and WHAT data they show. It does not define HOW they look.
+When implementing, the frontend developer should:
+Define a design token file (CSS variables or a design system config) before writing any components
+Reference this PRD for screen content requirements and user flow logic
+Reference the TRD for API contracts and data structures
+Apply their own component library, spacing system, and visual language throughout
+5.2 Out of Scope for v1.0
+Native iOS / Android apps (web-first; PWA is acceptable)
+Multi-gym franchise management (single gym per installation)
+Live video classes / streaming
+Insurance or medical integrations
+Wearable device API integration (planned for v2.0)
+5.3 Performance Requirements
+Page load (Largest Contentful Paint) < 2.5s on 4G connection
+Workout session screen must function offline (service worker caching for active session data)
+QR scan to attendance confirmation < 1.5s end-to-end
+AI plan generation response < 8s (show skeleton/loading state during generation)
+
+6. Notification System
+
+7. Success Metrics
+
+Document Version: 1.0 | Status: Final Draft | Owner: Product Team | Last Updated: 2025
