@@ -1,6 +1,6 @@
 {
   "framework": "vite",
   "installCommand": "npm install --include=dev",
-  "buildCommand": "cd client && vite build",
-  "outputDirectory": "client/dist"
+  "buildCommand": "vite build",
+  "outputDirectory": "dist"
 }
