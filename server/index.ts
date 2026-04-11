@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import fs from "fs";
 
 dotenv.config();
 
@@ -163,7 +164,28 @@ async function startServer() {
 
     res.sendFile(path.join(staticPath, "index.html"));
   });
+if (process.env.NODE_ENV !== "production") {
+  const staticPath = path.resolve(__dirname, "..", "dist", "public");
+  const staticIndexPath = path.join(staticPath, "index.html");
 
+  if (fs.existsSync(staticIndexPath)) {
+    app.use(express.static(staticPath));
+
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api/")) return next();
+      res.sendFile(staticIndexPath);
+    });
+  }
+} else {
+  app.get("/", (_req, res) => {
+    res.json({
+      service: "FiTusion API",
+      status: "ok",
+      message: "Frontend is hosted separately on Vercel",
+      health: "/api/health",
+    });
+  });
+}
   app.use(notFound);
   app.use(errorHandler);
 
