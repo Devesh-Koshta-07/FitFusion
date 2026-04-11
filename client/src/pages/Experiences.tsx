@@ -499,12 +499,54 @@ export default function Experiences() {
       setPeople(peopleRes.data.people || []);
       setConversations(messagesRes?.data?.conversations || []);
     } catch (error) {
+      // If the new `/community/threads` endpoints are missing on the running
+      // backend, attempt a one-time graceful fallback to the older
+      // `/community` endpoints so the UI continues to work while the API is
+      // being updated. Only show an error if the fallback also fails.
+      const axiosError = error as any;
+
+      if (
+        axiosError?.response?.status === 404 &&
+        axiosError?.config?.url?.includes("/community/threads")
+      ) {
+        try {
+          const messagesPromiseLegacy = isAuthenticated
+            ? api.get<{ conversations: CommunityConversation[] }>(
+                "/community/messages",
+                { params: { limit: 10 } }
+              )
+            : Promise.resolve(null);
+
+          const [overviewResL, postsResL, peopleResL, messagesResL] =
+            await Promise.all([
+              api.get<{ overview: CommunityOverview }>(
+                "/community/overview"
+              ),
+              api.get<{ posts: CommunityPost[] }>("/community/posts", {
+                params: { limit: 12, scope, sort },
+              }),
+              api.get<{ people: CommunityProfile[] }>("/community/people", {
+                params: { limit: 8 },
+              }),
+              messagesPromiseLegacy,
+            ]);
+
+          setOverview(overviewResL.data.overview);
+          setPosts(postsResL.data.posts || []);
+          setPeople(peopleResL.data.people || []);
+          setConversations(messagesResL?.data?.conversations || []);
+
+          // Clear any prior banner and exit — legacy endpoints worked.
+          setBanner(null);
+          return;
+        } catch (fallbackErr) {
+          // If fallback failed, fall through and show the original error.
+        }
+      }
+
       setBanner({
         type: "error",
-        message: getErrorMessage(
-          error,
-          "The community hub could not be loaded."
-        ),
+        message: getErrorMessage(error, "The community hub could not be loaded."),
       });
     } finally {
       setLoading(false);
