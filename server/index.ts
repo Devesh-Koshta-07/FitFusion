@@ -150,21 +150,7 @@ async function startServer() {
     });
   });
 
-  const staticPath =
-    process.env.NODE_ENV === "production"
-      ? path.resolve(__dirname, "public")
-      : path.resolve(__dirname, "..", "dist", "public");
-
-  app.use(express.static(staticPath));
-
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api/")) {
-      return next();
-    }
-
-    res.sendFile(path.join(staticPath, "index.html"));
-  });
-if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production") {
   const staticPath = path.resolve(__dirname, "..", "dist", "public");
   const staticIndexPath = path.join(staticPath, "index.html");
 
