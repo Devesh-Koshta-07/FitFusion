@@ -172,7 +172,7 @@ export default defineConfig({
   root: path.resolve(PROJECT_ROOT, "client"),
 
   build: {
-    outDir: "dist",
+    outDir: "../dist",
     emptyOutDir: true,
   },
 
