@@ -6,18 +6,16 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
-// =============================================================================
-// Fix __dirname for ESM (works on all platforms including Windows)
-// =============================================================================
+// Fix __dirname for ESM
 const __filename = fileURLToPath(import.meta.url);
 const PROJECT_ROOT = path.dirname(__filename);
 
 // =============================================================================
-// Manus Debug Collector - Vite Plugin
+// Manus Debug Collector
 // =============================================================================
 
 const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
-const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024; // 1MB
+const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024;
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6);
 
 type LogSource = "browserConsole" | "networkRequests" | "sessionReplay";
@@ -38,19 +36,15 @@ function trimLogFile(logPath: string, maxSize: number) {
     const keptLines: string[] = [];
     let keptBytes = 0;
 
-    const targetSize = TRIM_TARGET_BYTES;
-
     for (let i = lines.length - 1; i >= 0; i--) {
       const lineBytes = Buffer.byteLength(`${lines[i]}\n`, "utf-8");
-      if (keptBytes + lineBytes > targetSize) break;
+      if (keptBytes + lineBytes > TRIM_TARGET_BYTES) break;
       keptLines.unshift(lines[i]);
       keptBytes += lineBytes;
     }
 
     fs.writeFileSync(logPath, keptLines.join("\n"), "utf-8");
-  } catch {
-    // ignore errors
-  }
+  } catch {}
 }
 
 function writeToLogFile(source: LogSource, entries: unknown[]) {
@@ -68,9 +62,6 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
   trimLogFile(logPath, MAX_LOG_SIZE_BYTES);
 }
 
-// =============================================================================
-// Debug Collector Plugin (FIXED body parsing)
-// =============================================================================
 function vitePluginManusDebugCollector(): Plugin {
   return {
     name: "manus-debug-collector",
@@ -123,9 +114,7 @@ function vitePluginManusDebugCollector(): Plugin {
             res.end(JSON.stringify({ success: true }));
           } catch (e) {
             res.writeHead(400, { "Content-Type": "application/json" });
-            res.end(
-              JSON.stringify({ success: false, error: String(e) })
-            );
+            res.end(JSON.stringify({ success: false, error: String(e) }));
           }
         });
       });
@@ -136,6 +125,7 @@ function vitePluginManusDebugCollector(): Plugin {
 // =============================================================================
 // Plugins
 // =============================================================================
+
 const plugins = [
   react(),
   tailwindcss(),
@@ -144,19 +134,23 @@ const plugins = [
 ];
 
 // =============================================================================
-// Config
+// FINAL CONFIG
 // =============================================================================
+
 export default defineConfig({
   plugins,
+
+  // ✅ IMPORTANT: app lives in /client
+  root: path.resolve(PROJECT_ROOT, "client"),
 
   resolve: {
     dedupe: ["react", "react-dom", "wouter"],
     alias: {
-      "@": path.resolve(PROJECT_ROOT, "client", "src"),
+      "@": path.resolve(PROJECT_ROOT, "client/src"),
       "@shared": path.resolve(PROJECT_ROOT, "shared"),
       "@assets": path.resolve(PROJECT_ROOT, "attached_assets"),
-      react: path.resolve(PROJECT_ROOT, "node_modules", "react"),
-      "react-dom": path.resolve(PROJECT_ROOT, "node_modules", "react-dom"),
+      react: path.resolve(PROJECT_ROOT, "node_modules/react"),
+      "react-dom": path.resolve(PROJECT_ROOT, "node_modules/react-dom"),
       "react/jsx-runtime": path.resolve(
         PROJECT_ROOT,
         "node_modules/react/jsx-runtime.js"
@@ -169,10 +163,9 @@ export default defineConfig({
   },
 
   envDir: PROJECT_ROOT,
-  root: path.resolve(PROJECT_ROOT, "client"),
 
   build: {
-    outDir: "dist",
+    outDir: "dist", // → client/dist
     emptyOutDir: true,
   },
 
