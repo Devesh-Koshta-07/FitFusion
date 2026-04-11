@@ -120,7 +120,20 @@ async function startServer() {
           return;
         }
 
-        callback(null, allowedOrigins.has(origin.replace(/\/$/, "")));
+        const originNormalized = origin.replace(/\/$/, "");
+
+        // Allow vercel-hosted frontends and localhost automatically, or
+        // any origin explicitly listed in the CORS_ORIGIN env var.
+        if (
+          originNormalized.includes("vercel.app") ||
+          originNormalized.includes("localhost") ||
+          allowedOrigins.has(originNormalized)
+        ) {
+          callback(null, true);
+          return;
+        }
+
+        callback(new Error("Not allowed by CORS"));
       },
       credentials: true,
     })
