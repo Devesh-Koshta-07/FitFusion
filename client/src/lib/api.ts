@@ -49,7 +49,24 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    // Fallback for older backends that still use `/community` (no `/threads` namespace).
+    // If a request to `/community/threads` returns 404, retry the same request
+    // with `/community` once. This avoids showing a "missing routes" UI when
+    // the deployed API hasn't been updated yet.
+    try {
+      if (error.response?.status === 404 && originalRequest && !(originalRequest as any)._threadFallback) {
+        const reqUrl = originalRequest.url || '';
+        if (typeof reqUrl === 'string' && reqUrl.includes('/community/threads')) {
+          (originalRequest as any)._threadFallback = true;
+          originalRequest.url = reqUrl.replace('/community/threads', '/community');
+          return api(originalRequest);
+        }
+      }
+    } catch (fallbackErr) {
+      // ignore and continue to other handlers
+    }
+
+    if (error.response?.status === 401 && originalRequest && !(originalRequest as any)._retry) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({
