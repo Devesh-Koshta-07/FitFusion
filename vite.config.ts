@@ -1,136 +1,35 @@
-import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import fs from "node:fs";
+import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin, type ViteDevServer } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
 // Fix __dirname
 const __filename = fileURLToPath(import.meta.url);
 const PROJECT_ROOT = path.dirname(__filename);
 
-// ================= DEBUG PLUGIN =================
-const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
-const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024;
-const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6);
-
-type LogSource = "browserConsole" | "networkRequests" | "sessionReplay";
-
-function ensureLogDir() {
-  if (!fs.existsSync(LOG_DIR)) {
-    fs.mkdirSync(LOG_DIR, { recursive: true });
-  }
-}
-
-function trimLogFile(logPath: string, maxSize: number) {
-  try {
-    if (!fs.existsSync(logPath) || fs.statSync(logPath).size <= maxSize) return;
-
-    const lines = fs.readFileSync(logPath, "utf-8").split("\n");
-    const keptLines: string[] = [];
-    let keptBytes = 0;
-
-    for (let i = lines.length - 1; i >= 0; i--) {
-      const size = Buffer.byteLength(lines[i] + "\n");
-      if (keptBytes + size > TRIM_TARGET_BYTES) break;
-      keptLines.unshift(lines[i]);
-      keptBytes += size;
-    }
-
-    fs.writeFileSync(logPath, keptLines.join("\n"));
-  } catch {}
-}
-
-function writeToLogFile(source: LogSource, entries: unknown[]) {
-  if (!entries?.length) return;
-
-  ensureLogDir();
-  const logPath = path.join(LOG_DIR, `${source}.log`);
-
-  const lines = entries.map(
-    (e) => `[${new Date().toISOString()}] ${JSON.stringify(e)}`
-  );
-
-  fs.appendFileSync(logPath, lines.join("\n") + "\n");
-  trimLogFile(logPath, MAX_LOG_SIZE_BYTES);
-}
-
-function vitePluginManusDebugCollector(): Plugin {
-  return {
-    name: "manus-debug-collector",
-
-    transformIndexHtml(html) {
-      if (process.env.NODE_ENV === "production") return html;
-
-      return {
-        html,
-        tags: [
-          {
-            tag: "script",
-            attrs: { src: "/__manus__/debug-collector.js", defer: true },
-            injectTo: "head",
-          },
-        ],
-      };
-    },
-
-    configureServer(server: ViteDevServer) {
-      server.middlewares.use("/__manus__/logs", (req, res, next) => {
-        if (req.method !== "POST") return next();
-
-        let body = "";
-        req.on("data", (c) => (body += c.toString()));
-
-        req.on("end", () => {
-          try {
-            const payload = JSON.parse(body);
-
-            if (payload.consoleLogs)
-              writeToLogFile("browserConsole", payload.consoleLogs);
-
-            if (payload.networkRequests)
-              writeToLogFile("networkRequests", payload.networkRequests);
-
-            if (payload.sessionEvents)
-              writeToLogFile("sessionReplay", payload.sessionEvents);
-
-            res.end(JSON.stringify({ success: true }));
-          } catch (e) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: String(e) }));
-          }
-        });
-      });
-    },
-  };
-}
-
-// ================= CONFIG =================
 export default defineConfig({
-  root: path.resolve(PROJECT_ROOT, "client"), // ✅ CRITICAL FIX
+  root: path.resolve(PROJECT_ROOT, "client"),
 
   plugins: [
     react(),
-    tailwindcss(),
-    vitePluginManusRuntime(),
-    vitePluginManusDebugCollector(),
+    tailwindcss()
   ],
 
   resolve: {
     alias: {
-      "@": path.resolve(PROJECT_ROOT, "client/src"), // ✅ FIXED
-      "@shared": path.resolve(PROJECT_ROOT, "shared"),
-    },
+      "@": path.resolve(PROJECT_ROOT, "client/src"),
+      "@shared": path.resolve(PROJECT_ROOT, "shared")
+    }
   },
 
   build: {
-    outDir: path.resolve(PROJECT_ROOT, "client/dist"), // ✅ ABSOLUTE PATH FIX
-    emptyOutDir: true,
+    outDir: path.resolve(PROJECT_ROOT, "client/dist"),
+    emptyOutDir: true
   },
 
   server: {
     port: 3001,
-    host: true,
-  },
+    host: true
+  }
 });
