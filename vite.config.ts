@@ -6,14 +6,11 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
-// Fix __dirname for ESM
+// Fix __dirname
 const __filename = fileURLToPath(import.meta.url);
 const PROJECT_ROOT = path.dirname(__filename);
 
-// =============================================================================
-// Manus Debug Collector
-// =============================================================================
-
+// ================= DEBUG PLUGIN =================
 const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
 const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024;
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6);
@@ -28,22 +25,20 @@ function ensureLogDir() {
 
 function trimLogFile(logPath: string, maxSize: number) {
   try {
-    if (!fs.existsSync(logPath) || fs.statSync(logPath).size <= maxSize) {
-      return;
-    }
+    if (!fs.existsSync(logPath) || fs.statSync(logPath).size <= maxSize) return;
 
     const lines = fs.readFileSync(logPath, "utf-8").split("\n");
     const keptLines: string[] = [];
     let keptBytes = 0;
 
     for (let i = lines.length - 1; i >= 0; i--) {
-      const lineBytes = Buffer.byteLength(`${lines[i]}\n`, "utf-8");
-      if (keptBytes + lineBytes > TRIM_TARGET_BYTES) break;
+      const size = Buffer.byteLength(lines[i] + "\n");
+      if (keptBytes + size > TRIM_TARGET_BYTES) break;
       keptLines.unshift(lines[i]);
-      keptBytes += lineBytes;
+      keptBytes += size;
     }
 
-    fs.writeFileSync(logPath, keptLines.join("\n"), "utf-8");
+    fs.writeFileSync(logPath, keptLines.join("\n"));
   } catch {}
 }
 
@@ -53,12 +48,11 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
   ensureLogDir();
   const logPath = path.join(LOG_DIR, `${source}.log`);
 
-  const lines = entries.map((entry) => {
-    const ts = new Date().toISOString();
-    return `[${ts}] ${JSON.stringify(entry)}`;
-  });
+  const lines = entries.map(
+    (e) => `[${new Date().toISOString()}] ${JSON.stringify(e)}`
+  );
 
-  fs.appendFileSync(logPath, `${lines.join("\n")}\n`, "utf-8");
+  fs.appendFileSync(logPath, lines.join("\n") + "\n");
   trimLogFile(logPath, MAX_LOG_SIZE_BYTES);
 }
 
@@ -74,10 +68,7 @@ function vitePluginManusDebugCollector(): Plugin {
         tags: [
           {
             tag: "script",
-            attrs: {
-              src: "/__manus__/debug-collector.js",
-              defer: true,
-            },
+            attrs: { src: "/__manus__/debug-collector.js", defer: true },
             injectTo: "head",
           },
         ],
@@ -89,32 +80,25 @@ function vitePluginManusDebugCollector(): Plugin {
         if (req.method !== "POST") return next();
 
         let body = "";
-
-        req.on("data", (chunk) => {
-          body += chunk.toString();
-        });
+        req.on("data", (c) => (body += c.toString()));
 
         req.on("end", () => {
           try {
             const payload = JSON.parse(body);
 
-            if (payload.consoleLogs?.length) {
+            if (payload.consoleLogs)
               writeToLogFile("browserConsole", payload.consoleLogs);
-            }
 
-            if (payload.networkRequests?.length) {
+            if (payload.networkRequests)
               writeToLogFile("networkRequests", payload.networkRequests);
-            }
 
-            if (payload.sessionEvents?.length) {
+            if (payload.sessionEvents)
               writeToLogFile("sessionReplay", payload.sessionEvents);
-            }
 
-            res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ success: true }));
           } catch (e) {
-            res.writeHead(400, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ success: false, error: String(e) }));
+            res.statusCode = 400;
+            res.end(JSON.stringify({ error: String(e) }));
           }
         });
       });
@@ -122,69 +106,31 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-// =============================================================================
-// Plugins
-// =============================================================================
-
-const plugins = [
-  react(),
-  tailwindcss(),
-  vitePluginManusRuntime(),
-  vitePluginManusDebugCollector(),
-];
-
-// =============================================================================
-// FINAL CONFIG
-// =============================================================================
-
+// ================= CONFIG =================
 export default defineConfig({
-  plugins,
+  root: path.resolve(PROJECT_ROOT, "client"), // ✅ CRITICAL FIX
 
-  // ✅ IMPORTANT: app lives in /client
-  root: path.resolve(PROJECT_ROOT, "client"),
+  plugins: [
+    react(),
+    tailwindcss(),
+    vitePluginManusRuntime(),
+    vitePluginManusDebugCollector(),
+  ],
 
   resolve: {
-    dedupe: ["react", "react-dom", "wouter"],
     alias: {
-      "@": path.resolve(PROJECT_ROOT, "client/src"),
+      "@": path.resolve(PROJECT_ROOT, "client/src"), // ✅ FIXED
       "@shared": path.resolve(PROJECT_ROOT, "shared"),
-      "@assets": path.resolve(PROJECT_ROOT, "attached_assets"),
-      react: path.resolve(PROJECT_ROOT, "node_modules/react"),
-      "react-dom": path.resolve(PROJECT_ROOT, "node_modules/react-dom"),
-      "react/jsx-runtime": path.resolve(
-        PROJECT_ROOT,
-        "node_modules/react/jsx-runtime.js"
-      ),
-      "react/jsx-dev-runtime": path.resolve(
-        PROJECT_ROOT,
-        "node_modules/react/jsx-dev-runtime.js"
-      ),
     },
   },
 
-  envDir: PROJECT_ROOT,
-
   build: {
-    outDir: "dist", // → client/dist
+    outDir: path.resolve(PROJECT_ROOT, "client/dist"), // ✅ ABSOLUTE PATH FIX
     emptyOutDir: true,
   },
 
   server: {
     port: 3001,
-    strictPort: true,
     host: true,
-    allowedHosts: [
-      ".manuspre.computer",
-      ".manus.computer",
-      ".manus-asia.computer",
-      ".manuscomputer.ai",
-      ".manusvm.computer",
-      "localhost",
-      "127.0.0.1",
-    ],
-    fs: {
-      strict: true,
-      deny: ["**/.*"],
-    },
   },
 });
