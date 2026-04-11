@@ -7,13 +7,20 @@
     "dev": "node scripts/dev.mjs",
     "dev:client": "vite --host",
     "dev:server": "tsx server/index.ts",
-    "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
-    "start": "NODE_ENV=production node dist/index.js",
+    "build:client": "vite build && node scripts/generate-seo-assets.mjs dist/public",
+    "build:server": "esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
+    "build": "npm run build:client && npm run build:server",
+    "vercel-build": "npm run build:client",
+    "render-build": "npm run build:server",
+    "start": "node dist/index.js",
     "preview": "vite preview --host",
     "check": "tsc --noEmit",
     "convert:body-model": "node scripts/convert-body-model.mjs",
     "optimize:body-model": "npm run convert:body-model && gltf-pipeline -i client/public/models/body/body.glb -o client/public/models/body/body-draco.glb -d --draco.compressionLevel 10 --draco.unifiedQuantization --stats",
     "format": "prettier --write ."
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -83,7 +90,6 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@builder.io/vite-plugin-jsx-loc": "^0.1.1",
     "@tailwindcss/typography": "^0.5.15",
     "@tailwindcss/vite": "^4.1.3",
     "@types/bcryptjs": "^2.4.6",

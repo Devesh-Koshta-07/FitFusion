@@ -1,5 +1,6 @@
 import express from "express";
 import { createServer as createHttpServer } from "http";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import cors from "cors";
@@ -26,11 +27,20 @@ import communityRoutes from "./routes/community";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const defaultCorsOrigin = "http://localhost:3001";
+const defaultCorsOrigin =
+  process.env.FRONTEND_URL?.trim().replace(/\/$/, "") ||
+  "http://localhost:3001";
 
 function getAllowedOrigins() {
+  const configuredOrigins = [
+    process.env.FRONTEND_URL,
+    process.env.CORS_ORIGIN,
+  ]
+    .filter(Boolean)
+    .join(",");
+
   return new Set(
-    (process.env.CORS_ORIGIN || defaultCorsOrigin)
+    (configuredOrigins || defaultCorsOrigin)
       .split(",")
       .map(origin => origin.trim().replace(/\/$/, ""))
       .filter(Boolean)
@@ -154,15 +164,29 @@ async function startServer() {
       ? path.resolve(__dirname, "public")
       : path.resolve(__dirname, "..", "dist", "public");
 
-  app.use(express.static(staticPath));
+  const staticIndexPath = path.join(staticPath, "index.html");
+  const hasStaticFrontend = fs.existsSync(staticIndexPath);
 
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api/")) {
-      return next();
-    }
+  if (hasStaticFrontend) {
+    app.use(express.static(staticPath));
 
-    res.sendFile(path.join(staticPath, "index.html"));
-  });
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api/")) {
+        return next();
+      }
+
+      res.sendFile(staticIndexPath);
+    });
+  } else {
+    app.get("/", (_req, res) => {
+      res.json({
+        service: "FiTusion API",
+        status: "ok",
+        frontend: "Deploy the Vite client separately on Vercel.",
+        health: "/api/health",
+      });
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

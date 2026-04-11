@@ -46,10 +46,29 @@ export function createRefreshToken(userId: unknown) {
 }
 
 export function getRefreshCookieOptions() {
+  const configuredSameSite = process.env.COOKIE_SAME_SITE
+    ?.trim()
+    .toLowerCase();
+  const sameSite: "strict" | "lax" | "none" =
+    configuredSameSite === "strict" ||
+    configuredSameSite === "lax" ||
+    configuredSameSite === "none"
+      ? configuredSameSite
+      : process.env.NODE_ENV === "production"
+        ? "none"
+        : "lax";
+  const configuredSecure = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  const secure =
+    configuredSecure === "true"
+      ? true
+      : configuredSecure === "false"
+        ? false
+        : process.env.NODE_ENV === "production" || sameSite === "none";
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict' as const,
+    secure,
+    sameSite,
     maxAge: 30 * 24 * 60 * 60 * 1000,
   };
 }

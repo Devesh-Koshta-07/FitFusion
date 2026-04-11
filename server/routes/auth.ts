@@ -30,7 +30,7 @@ const router = Router();
 type AuthUserRecord = IUser | StoredUser;
 
 function getDefaultFrontendOrigin() {
-  return (process.env.CORS_ORIGIN || 'http://localhost:3001')
+  return (process.env.FRONTEND_URL || process.env.CORS_ORIGIN || 'http://localhost:3001')
     .split(',')[0]
     .trim()
     .replace(/\/$/, '');
@@ -45,8 +45,12 @@ function getDefaultErrorRedirect() {
 }
 
 function getAllowedFrontendOrigins() {
+  const configuredOrigins = [process.env.FRONTEND_URL, process.env.CORS_ORIGIN]
+    .filter(Boolean)
+    .join(',');
+
   return new Set(
-    (process.env.CORS_ORIGIN || getDefaultFrontendOrigin())
+    (configuredOrigins || getDefaultFrontendOrigin())
       .split(',')
       .map((origin) => origin.trim().replace(/\/$/, ''))
       .filter(Boolean),

@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'wouter';
 import { CalendarCheck2, CreditCard, LogOut, Package, Sparkles, Store, Trophy } from 'lucide-react';
-import { GradientMesh } from '@/components/GradientMesh';
-import { useAuth } from '@/contexts/AuthContext';
-import { SiteHeader } from '@/components/SiteHeader';
+import { GradientMesh } from './GradientMesh';
+import { SiteHeader } from './SiteHeader';
+import { useAuth } from '../contexts/AuthContext';
 
 const dashboardNav = [
   { href: '/dashboard', label: 'Overview', icon: Trophy },

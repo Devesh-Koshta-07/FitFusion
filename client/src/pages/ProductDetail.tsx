@@ -6,9 +6,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useStore } from '@/contexts/StoreContext';
 import { GradientMesh } from '@/components/GradientMesh';
 import { ProductCard } from '@/components/ProductCard';
+import Seo from '@/components/Seo';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { useGuardedCart } from '@/hooks/useGuardedCart';
+import { SITE_NAME, buildAbsoluteUrl } from '@/lib/site';
 import {
   type StoreRecommendation,
   type StorefrontProduct,
@@ -155,6 +157,7 @@ export default function ProductDetail({ slug }: ProductDetailProps) {
   const displayedImages = product?.images?.length ? product.images : [getProductPrimaryImage({ images: [], name: product?.name || 'Product' })];
   const activeImageUrl = displayedImages[Math.min(activeImage, displayedImages.length - 1)] || displayedImages[0];
   const avg = averageRating(reviews) || product?.rating || 0;
+  const reviewCount = reviews.length || product?.reviewCount || 0;
 
   const handleAddToCart = () => {
     if (!product) {
@@ -209,6 +212,57 @@ export default function ProductDetail({ slug }: ProductDetailProps) {
 
   return (
     <div className="min-h-screen bg-[#071113]">
+      <Seo
+        title={product ? `${product.name} - ${getCollectionLabel(product.category)}` : 'Product details'}
+        description={
+          product?.shortDescription ||
+          product?.description ||
+          'View product details, nutrition highlights, recommendations, and reviews in the FiTusion store.'
+        }
+        path={product ? buildProductHref(product) : '/store'}
+        image={activeImageUrl}
+        type="product"
+        noIndex={!loading && !product}
+        keywords={
+          product
+            ? `${product.name}, ${product.brand || SITE_NAME}, ${product.category}, fitness store, wellness products`
+            : undefined
+        }
+        structuredData={
+          product
+            ? {
+                "@context": "https://schema.org",
+                "@type": "Product",
+                name: product.name,
+                description: product.shortDescription || product.description,
+                image: displayedImages,
+                sku: product.sku,
+                brand: {
+                  "@type": "Brand",
+                  name: product.brand || SITE_NAME,
+                },
+                category: product.category,
+                aggregateRating: reviewCount
+                  ? {
+                      "@type": "AggregateRating",
+                      ratingValue: Number(avg.toFixed(1)),
+                      reviewCount,
+                    }
+                  : undefined,
+                offers: {
+                  "@type": "Offer",
+                  priceCurrency: "INR",
+                  price: product.price,
+                  availability:
+                    product.stock > 0
+                      ? "https://schema.org/InStock"
+                      : "https://schema.org/OutOfStock",
+                  url: buildAbsoluteUrl(buildProductHref(product)),
+                },
+              }
+            : undefined
+        }
+      />
       <GradientMesh variant="subtle" />
       <div className="noise-overlay" />
       <SiteHeader />
