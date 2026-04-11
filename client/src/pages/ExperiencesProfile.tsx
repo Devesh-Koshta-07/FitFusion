@@ -205,8 +205,8 @@ export default function ExperiencesProfile() {
     }
 
     setFollowBusyId(viewedProfile.userId);
-    try {
-      await api.post(`/community/users/${viewedProfile.userId}/follow`);
+      try {
+      await api.post(`/community/threads/users/${viewedProfile.userId}/follow`);
       const username = viewedProfile.username;
       const [detailRes, profileRes] = await Promise.all([
         api.get<CommunityProfileDetail>(

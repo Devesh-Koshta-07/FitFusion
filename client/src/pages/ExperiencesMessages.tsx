@@ -51,10 +51,10 @@ export default function ExperiencesMessages() {
     setLoading(true);
 
     void Promise.all([
-      api.get<{ conversations: CommunityConversation[] }>("/community/messages", {
+      api.get<{ conversations: CommunityConversation[] }>("/community/threads/messages", {
         params: { limit: 12 },
       }),
-      api.get<{ people: CommunityProfile[] }>("/community/people", {
+      api.get<{ people: CommunityProfile[] }>("/community/threads/people", {
         params: { limit: 12 },
       }),
     ])
@@ -140,12 +140,12 @@ export default function ExperiencesMessages() {
 
     setMessageBusy(true);
     try {
-      await api.post("/community/messages", {
+      await api.post("/community/threads/messages", {
         recipientUserId: messageForm.recipientUserId,
         content: messageForm.content.trim(),
       });
       const { data } = await api.get<{ conversations: CommunityConversation[] }>(
-        "/community/messages",
+        "/community/threads/messages",
         {
           params: { limit: 12 },
         }

@@ -44,7 +44,7 @@ export function ExperienceCommunitySection() {
     let mounted = true;
 
     void api
-      .get<{ overview: CommunityOverview }>("/community/overview")
+      .get<{ overview: CommunityOverview }>("/community/threads/overview")
       .then(response => {
         if (mounted) {
           setOverview(response.data.overview);

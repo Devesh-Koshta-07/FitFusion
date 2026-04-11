@@ -119,9 +119,9 @@ function getErrorMessage(error: unknown, fallback: string) {
 
     if (
       axiosError.response?.status === 404 &&
-      axiosError.config?.url?.includes("/community")
+      axiosError.config?.url?.includes("/community/threads")
     ) {
-      return "The running backend is missing the latest community routes. Restart the API server so /api/v1/community loads the new thread features.";
+      return "The running backend is missing the latest community routes. Restart the API server so /api/v1/community/threads loads the new thread features.";
     }
 
     return (
@@ -474,7 +474,7 @@ export default function Experiences() {
     try {
       const messagesPromise = isAuthenticated
         ? api.get<{ conversations: CommunityConversation[] }>(
-            "/community/messages",
+            "/community/threads/messages",
             {
               params: { limit: 10 },
             }
@@ -483,11 +483,11 @@ export default function Experiences() {
 
       const [overviewRes, postsRes, peopleRes, messagesRes] = await Promise.all(
         [
-          api.get<{ overview: CommunityOverview }>("/community/overview"),
-          api.get<{ posts: CommunityPost[] }>("/community/posts", {
+          api.get<{ overview: CommunityOverview }>("/community/threads/overview"),
+          api.get<{ posts: CommunityPost[] }>("/community/threads/posts", {
             params: { limit: 12, scope, sort },
           }),
-          api.get<{ people: CommunityProfile[] }>("/community/people", {
+          api.get<{ people: CommunityProfile[] }>("/community/threads/people", {
             params: { limit: 8 },
           }),
           messagesPromise,
@@ -537,7 +537,7 @@ export default function Experiences() {
 
       trackedViewsRef.current.add(post._id);
       void api
-        .post<{ post: CommunityPost }>(`/community/posts/${post._id}/view`)
+        .post<{ post: CommunityPost }>(`/community/threads/posts/${post._id}/view`)
         .then(response => {
           if (!response.data?.post) {
             return;
@@ -591,7 +591,7 @@ export default function Experiences() {
     setPostBusy(true);
     setBanner(null);
     try {
-      await api.post("/community/posts", {
+      await api.post("/community/threads/posts", {
         ...postForm,
         postType: quoteTarget ? "quote" : "post",
         quoteTargetPostId: quoteTarget?._id,
@@ -622,7 +622,7 @@ export default function Experiences() {
 
     setReactionBusyId(postId);
     try {
-      await api.post(`/community/posts/${postId}/reaction`, { reaction });
+      await api.post(`/community/threads/posts/${postId}/reaction`, { reaction });
       await loadCommunity();
     } catch (error) {
       setBanner({
@@ -651,7 +651,7 @@ export default function Experiences() {
 
     setCommentBusyId(postId);
     try {
-      await api.post(`/community/posts/${postId}/comments`, { content });
+      await api.post(`/community/threads/posts/${postId}/comments`, { content });
       setCommentDrafts(current => ({ ...current, [postId]: "" }));
       await loadCommunity();
     } catch (error) {
@@ -681,7 +681,7 @@ export default function Experiences() {
 
     setReplyBusyId(commentId);
     try {
-      await api.post(`/community/posts/${postId}/replies/${commentId}`, {
+      await api.post(`/community/threads/posts/${postId}/replies/${commentId}`, {
         content,
       });
       setReplyDrafts(current => ({ ...current, [commentId]: "" }));
@@ -705,7 +705,7 @@ export default function Experiences() {
 
     setBookmarkBusyId(postId);
     try {
-      await api.post(`/community/posts/${postId}/bookmark`);
+      await api.post(`/community/threads/posts/${postId}/bookmark`);
       await loadCommunity();
     } catch (error) {
       setBanner({
@@ -725,7 +725,7 @@ export default function Experiences() {
 
     setRepostBusyId(postId);
     try {
-      await api.post(`/community/posts/${postId}/repost`);
+      await api.post(`/community/threads/posts/${postId}/repost`);
       await loadCommunity();
     } catch (error) {
       setBanner({
@@ -754,7 +754,7 @@ export default function Experiences() {
 
     setReportBusyId(postId);
     try {
-      await api.post(`/community/posts/${postId}/report`, { reason });
+      await api.post(`/community/threads/posts/${postId}/report`, { reason });
       setReportDrafts(current => ({ ...current, [postId]: "" }));
       setReportingPostId("");
       setBanner({ type: "success", message: "The report has been submitted." });
@@ -777,7 +777,7 @@ export default function Experiences() {
 
     setFollowBusyId(profileId);
     try {
-      await api.post(`/community/users/${profileId}/follow`);
+      await api.post(`/community/threads/users/${profileId}/follow`);
       await loadCommunity();
     } catch (error) {
       setBanner({
