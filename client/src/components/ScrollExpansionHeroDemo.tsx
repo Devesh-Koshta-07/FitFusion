@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import ScrollExpandMedia from "@/components/ui/scroll-expansion-hero";
+import ScrollExpandMedia from "./ui/scroll-expansion-hero";
 
 interface MediaAbout {
   overview: string;

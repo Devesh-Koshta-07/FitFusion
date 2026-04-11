@@ -1,6 +1,6 @@
 'use client';
 
-import Hero from '@/components/ui/animated-shader-hero';
+import Hero from './animated-shader-hero';
 
 const AnimatedShaderHeroDemo = () => {
   return (

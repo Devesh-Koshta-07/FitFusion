@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'wouter';
 import { CalendarClock, CreditCard, Package, Sparkles, Store } from 'lucide-react';
-import { DashboardShell } from '@/components/DashboardShell';
+import { DashboardShell } from '../../components/DashboardShell';
 import { useMemberSnapshot } from '@/hooks/useMemberSnapshot';
 import { formatCurrency, formatDate } from '@/lib/storefront';
 

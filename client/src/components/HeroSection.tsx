@@ -14,11 +14,11 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { AnimatedCounter } from "./AnimatedCounter";
 import { GradientMesh } from "./GradientMesh";
-import { Card } from "@/components/ui/card";
-import { Spotlight } from "@/components/ui/spotlight";
+import { Card } from "./ui/card";
+import { Spotlight } from "./ui/spotlight";
 
 const BodyModelScene = lazy(() =>
-  import("@/components/ui/body-model-scene").then(module => ({
+  import("./ui/body-model-scene").then(module => ({
     default: module.BodyModelScene,
   }))
 );

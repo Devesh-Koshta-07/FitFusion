@@ -30,12 +30,12 @@ import {
   Waves,
 } from "lucide-react";
 import api from "@/lib/api";
-import { Footer } from "@/components/Footer";
-import { SiteHeader } from "@/components/SiteHeader";
+import { Footer } from "../components/Footer";
+import { SiteHeader } from "../components/SiteHeader";
 import {
   ProfileAvatar,
   formatRelativeDate,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
   CommunityComment,

@@ -10,10 +10,10 @@ import {
   Waves,
 } from "lucide-react";
 
-import { Footer } from "@/components/Footer";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
-import { SiteHeader } from "@/components/SiteHeader";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Footer } from "../Footer";
+import { GlassmorphicCard } from "../GlassmorphicCard";
+import { SiteHeader } from "../SiteHeader";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import type { CommunityProfile } from "@/lib/community";
 
 export type ExperienceSection =

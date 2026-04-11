@@ -1,6 +1,6 @@
 'use client';
 
-import { ContainerScroll } from '@/components/ui/container-scroll-animation';
+import { ContainerScroll } from './container-scroll-animation';
 
 export function HeroScrollDemo() {
   return (

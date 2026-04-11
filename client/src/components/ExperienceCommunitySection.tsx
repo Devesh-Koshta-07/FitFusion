@@ -9,7 +9,7 @@ import {
   Waves,
 } from "lucide-react";
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "./GlassmorphicCard";
 import type { CommunityOverview } from "@/lib/community";
 
 const platformPillars = [

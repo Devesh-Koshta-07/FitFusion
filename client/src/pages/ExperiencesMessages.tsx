@@ -2,13 +2,13 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
 import {
   AuthPrompt,
   ExperienceShell,
   ProfileAvatar,
   getErrorMessage,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type { CommunityConversation, CommunityProfile } from "@/lib/community";
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { CalendarCheck2, Zap } from 'lucide-react';
-import { DashboardShell } from '@/components/DashboardShell';
+import { DashboardShell } from '../../components/DashboardShell';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   DASHBOARD_PROGRAMS,

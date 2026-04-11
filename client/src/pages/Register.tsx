@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
-import { GradientMesh } from '@/components/GradientMesh';
-import GoogleAuthButton from '@/components/GoogleAuthButton';
+import { GradientMesh } from '../components/GradientMesh';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { Dumbbell, Eye, EyeOff, ArrowRight, AlertCircle, Check } from 'lucide-react';
 
 function sanitizeAuthErrorMessage(message: string) {

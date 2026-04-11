@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import api from '@/lib/api';
-import { DashboardShell } from '@/components/DashboardShell';
+import { DashboardShell } from '../../components/DashboardShell';
 import { useMemberSnapshot } from '@/hooks/useMemberSnapshot';
 import { formatDate } from '@/lib/storefront';
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'wouter';
-import { DashboardShell } from '@/components/DashboardShell';
+import { DashboardShell } from '../../components/DashboardShell';
 import { useMemberSnapshot } from '@/hooks/useMemberSnapshot';
 import { formatCurrency, formatDate } from '@/lib/storefront';
 

@@ -10,7 +10,7 @@ import { AtSign, ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
 
 import api from "@/lib/api";
 import { uploadCommunityAvatar } from "@/lib/cloudinary";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
 import {
   AuthPrompt,
   ExperienceShell,
@@ -19,7 +19,7 @@ import {
   formatRelativeDate,
   formatRole,
   getErrorMessage,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
   CommunityPost,

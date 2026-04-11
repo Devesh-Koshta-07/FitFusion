@@ -4,10 +4,10 @@ import { CheckCircle2, ChevronLeft, Minus, Plus, ShieldCheck, Star } from 'lucid
 import api from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStore } from '@/contexts/StoreContext';
-import { GradientMesh } from '@/components/GradientMesh';
-import { ProductCard } from '@/components/ProductCard';
-import { SiteFooter } from '@/components/SiteFooter';
-import { SiteHeader } from '@/components/SiteHeader';
+import { GradientMesh } from '../components/GradientMesh';
+import { ProductCard } from '../components/ProductCard';
+import { SiteFooter } from '../components/SiteFooter';
+import { SiteHeader } from '../components/SiteHeader';
 import { useGuardedCart } from '@/hooks/useGuardedCart';
 import {
   type StoreRecommendation,

@@ -9,10 +9,10 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
-import { LampContainer } from "@/components/ui/lamp";
-import ScrollExpandMedia from "@/components/ui/scroll-expansion-hero";
-import { ContainerScroll } from "@/components/ui/container-scroll-animation";
+import { GlassmorphicCard } from "./GlassmorphicCard";
+import { LampContainer } from "./ui/lamp";
+import ScrollExpandMedia from "./ui/scroll-expansion-hero";
+import { ContainerScroll } from "./ui/container-scroll-animation";
 
 const socialHighlights = [
   "Threads, images, videos, and audio posts",

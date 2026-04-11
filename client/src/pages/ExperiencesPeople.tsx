@@ -2,13 +2,13 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { Link } from "wouter";
 
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
 import {
   ExperienceShell,
   ProfileAvatar,
   formatRole,
   getErrorMessage,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type { CommunityProfile } from "@/lib/community";
 
