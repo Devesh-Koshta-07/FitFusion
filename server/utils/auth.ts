@@ -46,10 +46,15 @@ export function createRefreshToken(userId: unknown) {
 }
 
 export function getRefreshCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict' as const,
+    secure: isProd,
+    // For cross-origin setups (frontend on Vercel, API on Render)
+    // cookies must use `SameSite=None` and `Secure=true` in production.
+    // Use a more permissive value in development for local convenience.
+    sameSite: isProd ? ('none' as const) : ('lax' as const),
     maxAge: 30 * 24 * 60 * 60 * 1000,
   };
 }
