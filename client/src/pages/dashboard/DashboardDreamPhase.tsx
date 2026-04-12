@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { ChevronLeft, TrendingUp } from 'lucide-react';
-import { DashboardShell } from '@/components/DashboardShell';
-import { ExerciseMovementAnimation } from '@/components/ExerciseMovementAnimation';
+import { DashboardShell } from '../../components/DashboardShell';
+import { ExerciseMovementAnimation } from '../../components/ExerciseMovementAnimation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMemberWorkspace } from '@/hooks/useMemberWorkspace';
 import {

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import api, { API_BASE_URL, setAccessToken } from '@/lib/api';
 import { requestGoogleProfile } from '@/lib/google';
+import type { Membership } from '@/lib/storefront';
 
 interface User {
   id: string;
@@ -13,14 +14,22 @@ interface User {
   authProvider: 'local' | 'google';
 }
 
+interface AuthResult {
+  user: User;
+  hasActiveMembership: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
-  loginWithGoogle: (sourcePath?: string) => Promise<void>;
+  hasActiveMembership: boolean;
+  membershipResolved: boolean;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (data: RegisterData) => Promise<AuthResult>;
+  loginWithGoogle: (sourcePath?: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
+  refreshMembershipAccess: () => Promise<boolean>;
 }
 
 interface RegisterData {
@@ -37,8 +46,10 @@ interface AuthSuccessResponse {
 }
 
 type UserResponse = User | { user: User };
+type MembershipResponse = { membership: Membership | null };
 
 const AuthContext = createContext<AuthContextType | null>(null);
+const ACTIVE_MEMBERSHIP_STATUSES = new Set(['active', 'trial']);
 
 function extractUser(payload: UserResponse): User {
   if ('user' in payload) {
@@ -53,10 +64,43 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const applyAuthResponse = useCallback((data: AuthSuccessResponse) => {
+  const [hasActiveMembership, setHasActiveMembership] = useState(false);
+  const [membershipResolved, setMembershipResolved] = useState(false);
+
+  const fetchMembershipAccess = useCallback(async (nextUser: User | null) => {
+    if (!nextUser) {
+      setHasActiveMembership(false);
+      setMembershipResolved(true);
+      return false;
+    }
+
+    if (nextUser.role === 'admin') {
+      setHasActiveMembership(true);
+      setMembershipResolved(true);
+      return true;
+    }
+
+    setMembershipResolved(false);
+
+    try {
+      const { data } = await api.get<MembershipResponse>('/membership/mine');
+      const isActive = Boolean(data.membership && ACTIVE_MEMBERSHIP_STATUSES.has(data.membership.status));
+      setHasActiveMembership(isActive);
+      return isActive;
+    } catch {
+      setHasActiveMembership(false);
+      return false;
+    } finally {
+      setMembershipResolved(true);
+    }
+  }, []);
+
+  const applyAuthResponse = useCallback(async (data: AuthSuccessResponse) => {
     setAccessToken(data.accessToken);
     setUser(data.user);
-  }, []);
+    const nextMembershipState = await fetchMembershipAccess(data.user);
+    return { user: data.user, hasActiveMembership: nextMembershipState };
+  }, [fetchMembershipAccess]);
 
   useEffect(() => {
     const tryRefresh = async () => {
@@ -65,10 +109,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAccessToken(data.accessToken);
 
         const profileRes = await api.get<UserResponse>('/me');
-        setUser(extractUser(profileRes.data));
+        const nextUser = extractUser(profileRes.data);
+        setUser(nextUser);
+        await fetchMembershipAccess(nextUser);
       } catch {
         setAccessToken(null);
         setUser(null);
+        setHasActiveMembership(false);
+        setMembershipResolved(true);
       } finally {
         setIsLoading(false);
       }
@@ -79,12 +127,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const { data } = await api.post<AuthSuccessResponse>('/auth/login', { email, password });
-    applyAuthResponse(data);
+    return applyAuthResponse(data);
   }, [applyAuthResponse]);
 
   const register = useCallback(async (registerData: RegisterData) => {
     const { data } = await api.post<AuthSuccessResponse>('/auth/register', registerData);
-    applyAuthResponse(data);
+    return applyAuthResponse(data);
   }, [applyAuthResponse]);
 
   const loginWithGoogle = useCallback(async (_sourcePath = '/login') => {
@@ -94,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const profile = await requestGoogleProfile(GOOGLE_CLIENT_ID);
     const { data } = await api.post<AuthSuccessResponse>('/auth/google', { profile });
-    applyAuthResponse(data);
+    return applyAuthResponse(data);
   }, [applyAuthResponse]);
 
   const logout = useCallback(async () => {
@@ -105,7 +153,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setAccessToken(null);
     setUser(null);
+    setHasActiveMembership(false);
+    setMembershipResolved(false);
   }, []);
+
+  const refreshMembershipAccess = useCallback(async () => {
+    return fetchMembershipAccess(user);
+  }, [fetchMembershipAccess, user]);
 
   return (
     <AuthContext.Provider
@@ -113,10 +167,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         isAuthenticated: !!user,
+        hasActiveMembership,
+        membershipResolved,
         login,
         register,
         loginWithGoogle,
         logout,
+        refreshMembershipAccess,
       }}
     >
       {children}

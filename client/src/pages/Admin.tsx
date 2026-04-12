@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { GradientMesh } from '@/components/GradientMesh';
-import { SiteHeader } from '@/components/SiteHeader';
+import { GradientMesh } from '../components/GradientMesh';
+import { SiteHeader } from '../components/SiteHeader';
 
 interface DashboardData {
   totalMembers: number;

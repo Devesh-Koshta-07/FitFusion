@@ -9,7 +9,7 @@ import {
   Waves,
 } from "lucide-react";
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "./GlassmorphicCard";
 import type { CommunityOverview } from "@/lib/community";
 
 const platformPillars = [
@@ -44,7 +44,7 @@ export function ExperienceCommunitySection() {
     let mounted = true;
 
     void api
-      .get<{ overview: CommunityOverview }>("/community/overview")
+      .get<{ overview: CommunityOverview }>("/community/threads/overview")
       .then(response => {
         if (mounted) {
           setOverview(response.data.overview);

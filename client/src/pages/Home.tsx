@@ -4,16 +4,16 @@ import { motion } from "framer-motion";
 import { ArrowRight, ShoppingCart, Star } from "lucide-react";
 import api from "@/lib/api";
 import { useStore } from "@/contexts/StoreContext";
-import { HeroSection } from "@/components/HeroSection";
-import { FeaturesSection } from "@/components/FeaturesSection";
-import { HomeMotionShowcase } from "@/components/HomeMotionShowcase";
-import { TrainingSection } from "@/components/TrainingSection";
-import { TestimonialsSection } from "@/components/TestimonialsSection";
-import { PricingSection } from "@/components/PricingSection";
-import { CTASection } from "@/components/CTASection";
-import { Footer } from "@/components/Footer";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
-import { SiteHeader } from "@/components/SiteHeader";
+import { HeroSection } from "../components/HeroSection";
+import { FeaturesSection } from "../components/FeaturesSection";
+import { HomeMotionShowcase } from "../components/HomeMotionShowcase";
+import { TrainingSection } from "../components/TrainingSection";
+import { TestimonialsSection } from "../components/TestimonialsSection";
+import { PricingSection } from "../components/PricingSection";
+import { CTASection } from "../components/CTASection";
+import { Footer } from "../components/Footer";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
+import { SiteHeader } from "../components/SiteHeader";
 import { useGuardedCart } from "@/hooks/useGuardedCart";
 import {
   buildProductHref,

@@ -3,14 +3,14 @@ import { Link } from "wouter";
 import { Bell } from "lucide-react";
 
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
 import {
   AuthPrompt,
   ExperienceShell,
   ProfileAvatar,
   formatDateTime,
   getErrorMessage,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type { CommunityNotification } from "@/lib/community";
 

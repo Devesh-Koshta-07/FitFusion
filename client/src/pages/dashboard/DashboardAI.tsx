@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import api from "@/lib/api";
-import { DashboardShell } from "@/components/DashboardShell";
+import { DashboardShell } from "../../components/DashboardShell";
 import {
   ExerciseMovementAnimation,
   type MovementPattern,
-} from "@/components/ExerciseMovementAnimation";
+} from "../../components/ExerciseMovementAnimation";
 import { formatCurrency } from "@/lib/storefront";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMemberWorkspace } from "@/hooks/useMemberWorkspace";

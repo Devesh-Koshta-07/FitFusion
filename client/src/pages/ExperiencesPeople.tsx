@@ -2,13 +2,13 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { Link } from "wouter";
 
 import api from "@/lib/api";
-import { GlassmorphicCard } from "@/components/GlassmorphicCard";
+import { GlassmorphicCard } from "../components/GlassmorphicCard";
 import {
   ExperienceShell,
   ProfileAvatar,
   formatRole,
   getErrorMessage,
-} from "@/components/experiences/ExperienceShell";
+} from "../components/experiences/ExperienceShell";
 import { useAuth } from "@/contexts/AuthContext";
 import type { CommunityProfile } from "@/lib/community";
 
@@ -33,7 +33,7 @@ export default function ExperiencesPeople() {
     setLoading(true);
 
     void api
-      .get<{ people: CommunityProfile[] }>("/community/people", {
+      .get<{ people: CommunityProfile[] }>("/community/threads/people", {
         params: { limit: 18, search: deferredSearch },
       })
       .then(response => {
@@ -67,9 +67,9 @@ export default function ExperiencesPeople() {
     }
 
     setFollowBusyId(profileId);
-    try {
-      await api.post(`/community/users/${profileId}/follow`);
-      const { data } = await api.get<{ people: CommunityProfile[] }>("/community/people", {
+      try {
+      await api.post(`/community/threads/users/${profileId}/follow`);
+      const { data } = await api.get<{ people: CommunityProfile[] }>("/community/threads/people", {
         params: { limit: 18, search: deferredSearch },
       });
       setPeople(data.people || []);

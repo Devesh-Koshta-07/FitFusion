@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { useLocation } from 'wouter';
 import api from '@/lib/api';
-import { DashboardShell } from '@/components/DashboardShell';
+import { DashboardShell } from '../../components/DashboardShell';
 import { useMemberSnapshot } from '@/hooks/useMemberSnapshot';
 import { formatCurrency } from '@/lib/storefront';
+import { useAuth } from '@/contexts/AuthContext';
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (typeof error === 'object' && error !== null) {
@@ -13,11 +15,21 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 export default function DashboardMembership() {
+  const [, setLocation] = useLocation();
+  const { hasActiveMembership, refreshMembershipAccess } = useAuth();
   const { snapshot, loading, error, setError, reload } = useMemberSnapshot(true);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const requestedRedirect = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return '/dashboard';
+    }
+
+    const redirect = new URLSearchParams(window.location.search).get('redirect') || '/dashboard';
+    return redirect.startsWith('/') ? redirect : '/dashboard';
+  }, []);
 
   const selectedPlan = useMemo(
     () => snapshot.plans.find((plan) => plan._id === selectedPlanId) || snapshot.plans[0] || null,
@@ -34,13 +46,26 @@ export default function DashboardMembership() {
     setError('');
     setNotice('');
     try {
+      const hadActiveMembership =
+        Boolean(snapshot.membership) && ['active', 'trial'].includes(snapshot.membership?.status || '');
+
       await api.post('/membership/renew', {
         planId: selectedPlan._id,
         billingCycle,
         paymentId: `membership_${Date.now()}`,
       });
-      setNotice('Membership activated successfully.');
+
+      const membershipAccess = await refreshMembershipAccess();
       await reload();
+
+      if (!hadActiveMembership && membershipAccess) {
+        const nextPath =
+          requestedRedirect.startsWith('/dashboard/membership') ? '/dashboard' : requestedRedirect;
+        setLocation(nextPath);
+        return;
+      }
+
+      setNotice('Membership activated successfully.');
     } catch (renewError) {
       setError(getErrorMessage(renewError, 'Could not activate this membership.'));
     } finally {
@@ -66,6 +91,12 @@ export default function DashboardMembership() {
       title="Plan and billing"
       description="Membership controls are now isolated on this page, so checkout and shopping can stay in the storefront flow."
     >
+      {!hasActiveMembership && (
+        <div className="rounded-2xl border border-[#CCFF00]/20 bg-[#CCFF00]/10 px-4 py-3 text-sm text-white/80">
+          Complete your membership purchase first. Once payment is activated, the rest of the dashboard unlocks automatically.
+        </div>
+      )}
+
       {(error || notice) && (
         <div className={`rounded-2xl px-4 py-3 text-sm ${error ? 'border border-red-500/20 bg-red-500/10 text-red-200' : 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-100'}`}>
           {error || notice}

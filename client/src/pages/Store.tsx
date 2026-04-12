@@ -4,11 +4,11 @@ import { CheckCircle2, MapPinned, Minus, Plus, Search, ShoppingCart, Trash2 } fr
 import api from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStore } from '@/contexts/StoreContext';
-import { GradientMesh } from '@/components/GradientMesh';
-import { LeafletAddressPicker } from '@/components/LeafletAddressPicker';
-import { ProductCard } from '@/components/ProductCard';
-import { SiteFooter } from '@/components/SiteFooter';
-import { SiteHeader } from '@/components/SiteHeader';
+import { GradientMesh } from '../components/GradientMesh';
+import { LeafletAddressPicker } from '../components/LeafletAddressPicker';
+import { ProductCard } from '../components/ProductCard';
+import { SiteFooter } from '../components/SiteFooter';
+import { SiteHeader } from '../components/SiteHeader';
 import { useGuardedCart } from '@/hooks/useGuardedCart';
 import {
   SHOP_COLLECTIONS,

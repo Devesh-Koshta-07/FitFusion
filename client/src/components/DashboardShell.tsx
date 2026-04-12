@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'wouter';
 import { CalendarCheck2, CreditCard, LogOut, Package, Sparkles, Store, Trophy } from 'lucide-react';
-import { GradientMesh } from '@/components/GradientMesh';
-import { useAuth } from '@/contexts/AuthContext';
-import { SiteHeader } from '@/components/SiteHeader';
+import { GradientMesh } from './GradientMesh';
+import { useAuth } from '../contexts/AuthContext';
+import { SiteHeader } from './SiteHeader';
 
 const dashboardNav = [
   { href: '/dashboard', label: 'Overview', icon: Trophy },
@@ -30,7 +30,7 @@ interface DashboardShellProps {
 
 export function DashboardShell({ eyebrow, title, description, children }: DashboardShellProps) {
   const [location, setLocation] = useLocation();
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, hasActiveMembership, membershipResolved } = useAuth();
 
   useEffect(() => {
     if (isLoading) {
@@ -44,10 +44,20 @@ export function DashboardShell({ eyebrow, title, description, children }: Dashbo
 
     if (user?.role === 'admin') {
       setLocation('/admin');
+      return;
     }
-  }, [isAuthenticated, isLoading, location, setLocation, user?.role]);
 
-  if (isLoading || (isAuthenticated && user?.role !== 'admin' && !user)) {
+    if (
+      user?.role === 'member' &&
+      membershipResolved &&
+      !hasActiveMembership &&
+      !location.startsWith('/dashboard/membership')
+    ) {
+      setLocation(`/dashboard/membership?redirect=${encodeURIComponent(location)}`);
+    }
+  }, [hasActiveMembership, isAuthenticated, isLoading, location, membershipResolved, setLocation, user?.role]);
+
+  if (isLoading || (isAuthenticated && user?.role === 'member' && !membershipResolved)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#071113]">
         <div className="h-9 w-9 rounded-full border-2 border-[#CCFF00]/20 border-t-[#CCFF00] animate-spin" />
