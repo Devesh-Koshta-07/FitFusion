@@ -2,10 +2,24 @@ import axios from 'axios';
 
 const DEFAULT_PROD_API = 'https://fitfusion-4wph.onrender.com/api/v1';
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? DEFAULT_PROD_API : 'http://localhost:5000/api/v1')
-).replace(/\/$/, '');
+function ensureApiV1(base: string): string {
+  const b = (base || '').trim().replace(/\/$/, '');
+  if (!b) return b;
+
+  // If it already ends with /api or /api/v1, normalize to /api/v1
+  if (/\/api(\/v1)?$/.test(b)) {
+    return b.endsWith('/api/v1') ? b : b.replace(/\/api$/, '/api/v1');
+  }
+
+  // If it contains an /api/ segment already, assume it's fine
+  if (b.includes('/api/')) return b;
+
+  // Otherwise append the v1 API prefix
+  return b + '/api/v1';
+}
+
+const rawBase = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? DEFAULT_PROD_API : 'http://localhost:5000/api/v1');
+const API_BASE_URL = ensureApiV1(rawBase);
 
 const api = axios.create({
   baseURL: API_BASE_URL,
