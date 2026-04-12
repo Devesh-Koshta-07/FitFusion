@@ -17,6 +17,7 @@ import {
   listOrders as listLocalOrders,
   listProducts as listLocalProducts,
 } from '../services/localData';
+import { resolveMembershipPlanSelection } from '../services/membershipPlans';
 import { AuthRequest, authenticate, authorize } from '../middleware/auth';
 import { predictMemberChurn } from '../services/ml';
 
@@ -134,6 +135,19 @@ function buildLocalMembershipSnapshot(membership: any, plan: any) {
     amountPaid: plan ? (membership.billingCycle === 'annual' ? plan.priceAnnual : plan.priceMonthly) : 0,
     daysRemaining: endDate ? Math.max(0, Math.ceil((endDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0,
   };
+}
+
+async function recordAuditLog(entry: {
+  adminId: string;
+  action: string;
+  targetUserId?: string;
+  details?: string;
+}) {
+  try {
+    await AuditLog.create(entry);
+  } catch (error) {
+    console.error('Audit log error:', error);
+  }
 }
 
 // GET /api/v1/admin/dashboard
@@ -444,6 +458,12 @@ router.get('/members/:id', authenticate, authorize('admin'), async (req: AuthReq
 router.patch('/members/:id/membership', authenticate, authorize('admin'), async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { action, planId, endDate, billingCycle, reason } = req.body;
+    const normalizedBillingCycle = billingCycle === 'annual' ? 'annual' : 'monthly';
+
+    if (!['grant', 'revoke', 'extend', 'change_plan'].includes(action)) {
+      res.status(400).json({ error: { code: 'INVALID_ACTION', message: 'Unsupported membership action.', status: 400 } });
+      return;
+    }
 
     if (!isDatabaseAvailable()) {
       const membership = await applyLocalAdminMembershipAction(req.params.id, {
@@ -454,6 +474,12 @@ router.patch('/members/:id/membership', authenticate, authorize('admin'), async 
         reason,
       });
       res.json({ message: 'Membership updated', membership: formatMembership(membership) });
+      return;
+    }
+
+    const targetMember = await User.findOne({ _id: req.params.id, role: 'member' }).select('_id');
+    if (!targetMember) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Member not found', status: 404 } });
       return;
     }
 
@@ -478,10 +504,15 @@ router.patch('/members/:id/membership', authenticate, authorize('admin'), async 
       currentMembership.status = 'active';
       currentMembership.endDate = new Date(endDate);
       await currentMembership.save();
-    } else if ((action === 'grant' || action === 'change_plan') && planId) {
-      const plan = await MembershipPlan.findById(planId);
+    } else {
+      if (!planId) {
+        res.status(400).json({ error: { code: 'PLAN_REQUIRED', message: 'Select a membership plan first.', status: 400 } });
+        return;
+      }
+
+      const plan = await resolveMembershipPlanSelection(String(planId));
       if (!plan) {
-        res.status(404).json({ error: { code: 'PLAN_NOT_FOUND', message: 'Plan not found', status: 404 } });
+        res.status(404).json({ error: { code: 'PLAN_NOT_FOUND', message: 'Selected membership plan was not found.', status: 404 } });
         return;
       }
 
@@ -505,16 +536,16 @@ router.patch('/members/:id/membership', authenticate, authorize('admin'), async 
 
       await Membership.create({
         userId: req.params.id,
-        planId,
+        planId: plan._id,
         status: 'active',
         startDate,
         endDate: computedEndDate,
-        billingCycle: billingCycle || 'monthly',
+        billingCycle: normalizedBillingCycle,
         paymentId: `admin_grant_${Date.now()}`,
       });
     }
 
-    await AuditLog.create({
+    await recordAuditLog({
       adminId: req.user!.id,
       action: `membership_${action}`,
       targetUserId: req.params.id,
@@ -523,8 +554,21 @@ router.patch('/members/:id/membership', authenticate, authorize('admin'), async 
 
     const latestMembership = await Membership.findOne({ userId: req.params.id }).populate('planId').sort({ createdAt: -1 });
     res.json({ message: 'Membership updated', membership: formatMembership(latestMembership) });
-  } catch (_error) {
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Failed', status: 500 } });
+  } catch (error) {
+    console.error('Admin membership update error:', error);
+
+    if (error instanceof Error && error.name === 'CastError') {
+      res.status(400).json({
+        error: {
+          code: 'INVALID_ID',
+          message: 'Member or plan ID is invalid.',
+          status: 400,
+        },
+      });
+      return;
+    }
+
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Membership update failed', status: 500 } });
   }
 });
 

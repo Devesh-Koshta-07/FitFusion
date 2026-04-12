@@ -38,6 +38,31 @@ function getAuthErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function normalizeRedirectPath(path: string) {
+  return path.startsWith('/') ? path : '/dashboard';
+}
+
+function resolvePostAuthRedirect(
+  requestedPath: string,
+  result: { user: { role: string }; hasActiveMembership: boolean },
+) {
+  const normalizedPath = normalizeRedirectPath(requestedPath);
+
+  if (result.user.role === 'admin') {
+    return '/admin';
+  }
+
+  if (!result.hasActiveMembership && normalizedPath.startsWith('/dashboard')) {
+    if (normalizedPath.startsWith('/dashboard/membership')) {
+      return normalizedPath;
+    }
+
+    return `/dashboard/membership?redirect=${encodeURIComponent(normalizedPath)}`;
+  }
+
+  return normalizedPath;
+}
+
 export default function Login() {
   const [, setLocation] = useLocation();
   const { login, loginWithGoogle } = useAuth();
@@ -74,8 +99,8 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
-      setLocation(redirectPath);
+      const result = await login(email, password);
+      setLocation(resolvePostAuthRedirect(redirectPath, result));
     } catch (error) {
       setError(getAuthErrorMessage(error, 'Login failed. Please try again.'));
     } finally {
@@ -88,8 +113,8 @@ export default function Login() {
     setIsGoogleLoading(true);
 
     try {
-      await loginWithGoogle('/login');
-      setLocation(redirectPath);
+      const result = await loginWithGoogle('/login');
+      setLocation(resolvePostAuthRedirect(redirectPath, result));
     } catch (error) {
       setError(getAuthErrorMessage(error, 'Google sign-in failed. Please try again.'));
       setIsGoogleLoading(false);

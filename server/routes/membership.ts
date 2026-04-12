@@ -7,6 +7,7 @@ import {
   listMembershipPlans as listLocalMembershipPlans,
   purchaseMembership as purchaseLocalMembership,
 } from '../services/localData';
+import { listDatabaseMembershipPlans, resolveMembershipPlanSelection } from '../services/membershipPlans';
 import { AuthRequest, authenticate, authorize } from '../middleware/auth';
 
 const router = Router();
@@ -64,6 +65,28 @@ function formatMembership(membership: any) {
   };
 }
 
+function getKnownMembershipRouteError(error: unknown) {
+  if (!(error instanceof Error)) {
+    return null;
+  }
+
+  if (error.message === 'PLAN_NOT_FOUND') {
+    return {
+      status: 404,
+      body: { error: { code: 'PLAN_NOT_FOUND', message: 'Selected membership plan was not found.', status: 404 } },
+    };
+  }
+
+  if (error.name === 'CastError') {
+    return {
+      status: 400,
+      body: { error: { code: 'INVALID_PLAN_ID', message: 'The selected membership plan is invalid.', status: 400 } },
+    };
+  }
+
+  return null;
+}
+
 // GET /api/v1/membership/plans
 router.get('/plans', async (_req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -72,14 +95,10 @@ router.get('/plans', async (_req: AuthRequest, res: Response): Promise<void> => 
       return;
     }
 
-    const plans = await MembershipPlan.find({ isActive: true }).sort({ isFeatured: -1, createdAt: 1 });
-    if (plans.length === 0) {
-      res.json({ plans: await listLocalMembershipPlans() });
-      return;
-    }
-
+    const plans = await listDatabaseMembershipPlans();
     res.json({ plans: plans.map((plan) => formatPlan(plan)) });
-  } catch (_error) {
+  } catch (error) {
+    console.error('Fetch membership plans error:', error);
     res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Failed to fetch plans', status: 500 } });
   }
 });
@@ -134,6 +153,7 @@ router.get('/mine', authenticate, async (req: AuthRequest, res: Response): Promi
 router.post('/renew', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { planId, billingCycle, paymentId } = req.body;
+    const normalizedBillingCycle = billingCycle === 'annual' ? 'annual' : 'monthly';
 
     if (!planId) {
       res.status(400).json({ error: { code: 'PLAN_REQUIRED', message: 'Select a membership plan first.', status: 400 } });
@@ -150,15 +170,15 @@ router.post('/renew', authenticate, async (req: AuthRequest, res: Response): Pro
       return;
     }
 
-    const plan = await MembershipPlan.findById(planId);
+    const plan = await resolveMembershipPlanSelection(String(planId));
     if (!plan) {
-      res.status(404).json({ error: { code: 'PLAN_NOT_FOUND', message: 'Plan not found', status: 404 } });
+      res.status(404).json({ error: { code: 'PLAN_NOT_FOUND', message: 'Selected membership plan was not found.', status: 404 } });
       return;
     }
 
     const startDate = new Date();
     const endDate = new Date();
-    if (billingCycle === 'annual') {
+    if (normalizedBillingCycle === 'annual') {
       endDate.setFullYear(endDate.getFullYear() + 1);
     } else {
       endDate.setMonth(endDate.getMonth() + 1);
@@ -171,11 +191,11 @@ router.post('/renew', authenticate, async (req: AuthRequest, res: Response): Pro
 
     const membership = await Membership.create({
       userId: req.user!.id,
-      planId,
+      planId: plan._id,
       status: 'active',
       startDate,
       endDate,
-      billingCycle: billingCycle || 'monthly',
+      billingCycle: normalizedBillingCycle,
       paymentId: paymentId || `membership_${Date.now()}`,
     });
 
@@ -184,8 +204,15 @@ router.post('/renew', authenticate, async (req: AuthRequest, res: Response): Pro
       membership: formatMembership(hydratedMembership),
       message: 'Membership activated successfully',
     });
-  } catch (_error) {
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Renewal failed', status: 500 } });
+  } catch (error) {
+    const knownError = getKnownMembershipRouteError(error);
+    if (knownError) {
+      res.status(knownError.status).json(knownError.body);
+      return;
+    }
+
+    console.error('Renew membership error:', error);
+    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Membership activation failed', status: 500 } });
   }
 });
 

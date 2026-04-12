@@ -53,6 +53,31 @@ function getAuthErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function normalizeRedirectPath(path: string) {
+  return path.startsWith('/') ? path : '/dashboard';
+}
+
+function resolvePostAuthRedirect(
+  requestedPath: string,
+  result: { user: { role: string }; hasActiveMembership: boolean },
+) {
+  const normalizedPath = normalizeRedirectPath(requestedPath);
+
+  if (result.user.role === 'admin') {
+    return '/admin';
+  }
+
+  if (!result.hasActiveMembership && normalizedPath.startsWith('/dashboard')) {
+    if (normalizedPath.startsWith('/dashboard/membership')) {
+      return normalizedPath;
+    }
+
+    return `/dashboard/membership?redirect=${encodeURIComponent(normalizedPath)}`;
+  }
+
+  return normalizedPath;
+}
+
 export default function Register() {
   const [, setLocation] = useLocation();
   const { register, loginWithGoogle } = useAuth();
@@ -105,8 +130,8 @@ export default function Register() {
 
     setIsLoading(true);
     try {
-      await register(form);
-      setLocation(redirectPath);
+      const result = await register(form);
+      setLocation(resolvePostAuthRedirect(redirectPath, result));
     } catch (error) {
       setError(getAuthErrorMessage(error, 'Registration failed. Please try again.'));
     } finally {
@@ -119,8 +144,8 @@ export default function Register() {
     setIsGoogleLoading(true);
 
     try {
-      await loginWithGoogle('/register');
-      setLocation(redirectPath);
+      const result = await loginWithGoogle('/register');
+      setLocation(resolvePostAuthRedirect(redirectPath, result));
     } catch (error) {
       setError(getAuthErrorMessage(error, 'Google sign-up failed. Please try again.'));
       setIsGoogleLoading(false);
