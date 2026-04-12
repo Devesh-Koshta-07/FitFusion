@@ -21,6 +21,43 @@ function ensureApiV1(base: string): string {
 const rawBase = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? DEFAULT_PROD_API : 'http://localhost:5000/api/v1');
 const API_BASE_URL = ensureApiV1(rawBase);
 
+function normalizeApiRequestUrl(url?: string): string | undefined {
+  if (!url) return url;
+
+  // Leave absolute third-party URLs untouched.
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  const [rawPath, rawQuery] = url.split('?');
+  let path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+
+  // Requests sent through this client already target `/api/v1`, so strip any
+  // duplicated API prefix that may have been included by callers.
+  path = path.replace(/^\/api(?:\/v1)?(?=\/)/, '');
+
+  // Normalize shorthand storefront paths.
+  if (path === '/products' || path.startsWith('/products/')) {
+    path = `/shop${path}`;
+  } else if (path === '/orders' || path.startsWith('/orders/')) {
+    path = `/shop${path}`;
+  }
+
+  // Normalize legacy thread/community aliases to the current community routes.
+  if (path === '/threads' || path.startsWith('/threads/')) {
+    path = path.replace(/^\/threads/, '/community');
+  } else if (path === '/community/threads' || path.startsWith('/community/threads/')) {
+    path = path.replace(/^\/community\/threads/, '/community');
+  }
+
+  // Normalize older profile alias to the mounted `/me` route.
+  if (path === '/profile' || path.startsWith('/profile/')) {
+    path = path.replace(/^\/profile/, '/me');
+  }
+
+  return rawQuery ? `${path}?${rawQuery}` : path;
+}
+
 // Helpful runtime debug: shows which base the built app is using in Prod/Preview
 try {
   // eslint-disable-next-line no-console
@@ -53,6 +90,8 @@ export function getAccessToken(): string | null {
 
 // Attach token to every request
 api.interceptors.request.use((config) => {
+  config.url = normalizeApiRequestUrl(config.url);
+
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
