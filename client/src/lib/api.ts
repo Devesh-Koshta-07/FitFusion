@@ -21,6 +21,14 @@ function ensureApiV1(base: string): string {
 const rawBase = import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? DEFAULT_PROD_API : 'http://localhost:5000/api/v1');
 const API_BASE_URL = ensureApiV1(rawBase);
 
+// Helpful runtime debug: shows which base the built app is using in Prod/Preview
+try {
+  // eslint-disable-next-line no-console
+  console.info('FiTusion API_BASE_URL:', API_BASE_URL);
+} catch (e) {
+  // ignore
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
